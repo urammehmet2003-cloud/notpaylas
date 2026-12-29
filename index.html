@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KMÜ İlahiyat Ders Notları</title>
+<link rel="icon" href="logo.png">
+<style>
+:root{--bg:#f7f9ff;--fg:#14204a;--line:#c9d3f2;--blue:#0d5590;--mark:#ffd84d;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1630;--fg:#e8edff;--line:#2c3a6e;--blue:#9db1ff;--mark:#8a6d00}}
+body{margin:0 auto;max-width:640px;padding:20px;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
+header{text-align:center}
+h1{margin:8px 0 0;font-size:1.6rem}
+h2{font-size:1.1rem;margin:28px 0 0;background:linear-gradient(transparent 55%,var(--mark) 55%);display:inline-block}
+input{box-sizing:border-box;width:100%;margin-top:16px;padding:12px;font:inherit;color:inherit;background:transparent;border:2px solid var(--line);border-radius:8px}
+a{display:block;padding:12px 0;border-bottom:1px solid var(--line);color:var(--blue);overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<header><img src="logo.png" width="180" height="180" alt="KMÜ İlahiyat Ders Notları logosu"><h1>KMÜ İlahiyat Ders Notları</h1></header>
+<p>Ders notlarını ücretsiz aç, indir, arkadaşlarınla paylaş. Bu bir öğrenci sitesidir, üniversitenin resmî sitesi değildir.</p>
+<input id="ara" type="search" placeholder="Ders veya konu ara" aria-label="Not ara">
+<main id="liste">Notlar yükleniyor…</main>
+<script>
+// GitHub Pages adresinden kullanıcı ve depo adı otomatik bulunur
+const kullanici = location.hostname.split('.')[0];
+const depo = location.pathname.split('/')[1] || location.hostname;
+const liste = document.getElementById('liste');
+const ara = document.getElementById('ara');
+let notlar = [];
+
+function goster(){
+  const q = ara.value.toLocaleLowerCase('tr');
+  const gruplar = {};
+  notlar.filter(n => n.name.toLocaleLowerCase('tr').includes(q)).forEach(n => {
+    const ad = n.name.replace(/\.[^.]+$/, '');
+    const [ders, ...konu] = ad.split(' - ');
+    const g = konu.length ? ders : 'Diğer';
+    (gruplar[g] ||= []).push({baslik: konu.join(' - ') || ad, yol: n.path});
+  });
+  liste.textContent = Object.keys(gruplar).length ? '' : 'Not bulunamadı.';
+  Object.keys(gruplar).sort((a,b)=>a.localeCompare(b,'tr')).forEach(g => {
+    const h = document.createElement('h2'); h.textContent = g; liste.append(h);
+    gruplar[g].forEach(n => {
+      const a = document.createElement('a');
+      a.textContent = n.baslik;
+      a.href = n.yol.split('/').map(encodeURIComponent).join('/');
+      liste.append(a);
+    });
+  });
+}
+
+fetch(`https://api.github.com/repos/${kullanici}/${depo}/contents/notlar`)
+  .then(r => { if(!r.ok) throw r; return r.json(); })
+  .then(d => { notlar = d.filter(f => f.type === 'file' && f.name !== 'oku.txt'); goster(); ara.oninput = goster; })
+  .catch(() => liste.textContent = 'Notlar alınamadı. "notlar" klasörünü kontrol et veya biraz sonra tekrar dene.');
+</script>
+</body>
+</html>
